@@ -56,27 +56,28 @@
   <nav class="nav" aria-label="Main">
     <button data-view="photo" aria-current="page"><svg class="i"><use href="#i-image"/></svg><span>Background</span></button>
     <button data-view="convert"><svg class="i"><use href="#i-convert"/></svg><span>Convert</span></button>
+    <button data-view="song"><svg class="i"><use href="#i-music"/></svg><span>Song</span></button>
     <button data-view="rates"><svg class="i"><use href="#i-coins"/></svg><span>Rates</span></button>
     <button data-view="download"><svg class="i"><use href="#i-download"/></svg><span>Download</span></button>
   </nav>
 
   <main class="content" id="main">
     <section class="view" id="view-photo">
-      <div class="view-head"><h1>Photo background</h1><p>Remove the background from any photo, then put a colour, gradient, blur or another photo behind it. Your photo stays on your device.</p></div>
+      <div class="view-head"><h1>Photo background</h1><p>Remove the background from any photo (people, pets, products, logos), then put a colour, gradient, blur or another photo behind it. Your photo stays on your device.</p></div>
       <button class="tool-card" id="bg-open" type="button">
         <span class="tool-ic"><svg class="i"><use href="#i-image"/></svg></span>
-        <span class="grow"><b>Choose a photo</b><small>People are found automatically. Products and logos on a plain background too.</small></span>
+        <span class="grow"><b>Choose a photo</b><small>The subject is found automatically, with fine edges like hair.</small></span>
         <svg class="i sm chev-r"><use href="#i-chev"/></svg>
       </button>
       <input type="file" id="bg-input" accept="image/*" hidden>
       <div class="card" style="display:grid;gap:10px">
         <h2 class="card-title" style="margin:0">Tips for a perfect cut-out</h2>
-        <p class="help" style="margin:0">Use <b>Fix edges</b> to paint back anything that was removed by mistake, or erase what was left. Pinch with two fingers (or scroll on a PC) to zoom in on hair and fine edges. The Android app also finds pets and objects automatically.</p>
+        <p class="help" style="margin:0">Use <b>Fix edges</b> to paint back anything that was removed by mistake, or erase what was left. Pinch with two fingers (or scroll on a PC) to zoom in on hair and fine edges. The first photo downloads the accurate model once (about 100 MB); after that it is quick.</p>
       </div>
     </section>
 
     <section class="view hidden" id="view-convert">
-      <div class="view-head"><h1>Convert files</h1><p>PDF, Word, Excel, ODT, RTF, EPUB, text and images. Everything runs in your browser; nothing is uploaded.</p></div>
+      <div class="view-head"><h1>Convert files</h1><p>Video, audio, PDF, Word, Excel, ODT, RTF, EPUB, text and images. Everything runs in your browser; nothing is uploaded.</p></div>
       <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose files to convert">
         <svg class="i big"><use href="#i-plus"/></svg>
         <b>Choose files</b><span class="muted small">or drop them here · many at once</span>
@@ -88,13 +89,32 @@
         <div class="files" id="conv-files"></div>
         <div id="targets" style="display:grid;gap:14px"></div>
         <div id="conv-opts"></div>
+        <div class="bar hidden" id="conv-bar"><i style="width:2%"></i></div>
         <button class="btn primary block" id="conv-btn" disabled><svg class="i"><use href="#i-convert"/></svg><span id="conv-btn-text">Convert</span></button>
       </div>
       <div class="card hidden" id="conv-done" style="display:grid;gap:10px">
         <h2 class="card-title" style="margin:0">Ready</h2>
         <div class="files" id="conv-outs"></div>
       </div>
-      <p class="help">Video and audio conversion (MP4, MP3 and more) runs in the Android app, which has a full converter built in.</p>
+      <p class="help">Big videos convert faster in the Android app, which uses the phone's video chip. On the web, “Fast mode” copies without re-encoding whenever it can (instant).</p>
+    </section>
+
+    <section class="view hidden" id="view-song">
+      <div class="view-head"><h1>What's this song?</h1><p>Let it listen to a song playing nearby, or pick a video or audio file.</p></div>
+      <div class="card song-card">
+        <div class="song-hero">
+          <button class="mic" id="song-rec" aria-label="Listen to the song playing"><svg class="i"><use href="#i-mic"/></svg></button>
+          <div class="grow"><b id="song-state">Tap to listen</b><p class="muted small" id="song-sub">Play the song near your device. It takes about 12 seconds.</p></div>
+        </div>
+        <div class="song-more">
+          <button class="btn sm ghost" id="song-file"><svg class="i"><use href="#i-file"/></svg>Find the song in a video or audio file</button>
+        </div>
+        <input type="file" id="song-input" accept="audio/*,video/*" hidden>
+        <div id="song-result"></div>
+        <details class="help"><summary>Using it a lot?</summary>
+          <p style="margin:8px 0">Free searches are limited each day. Get a free key at dashboard.audd.io and paste it here. It stays on this device.</p>
+          <input class="input" id="audd-token" placeholder="AudD key (optional)" autocomplete="off" spellcheck="false"></details>
+      </div>
     </section>
 
     <section class="view hidden" id="view-rates">

@@ -559,10 +559,10 @@ html.bge-open, html.bge-open body { overflow: hidden; }
 .bge-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .bge-hint { margin: 0; font-size: 12.5px; }
 @media (min-width: 900px) {
-  .bge { flex-direction: row; flex-wrap: wrap; }
-  .bge-top { flex: 0 0 100%; }
-  .bge-stage { flex: 1; height: calc(100% - 61px); }
-  .bge-bottom { width: 380px; border-radius: 0; border-top: 0; border-left: 1px solid var(--border); align-content: start; height: calc(100% - 61px); overflow: auto; }
+  .bge { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr); }
+  .bge-top { grid-column: 1 / -1; }
+  .bge-stage { min-width: 0; }
+  .bge-bottom { border-radius: 0; border-top: 0; border-left: 1px solid var(--border); align-content: start; overflow: auto; }
   .bge-swatches { grid-auto-flow: row; grid-template-columns: repeat(5, 52px); overflow: visible; }
 }
 .bge-view { transform-origin: center; will-change: transform; }
