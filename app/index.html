@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Media Downloader Pro · Web</title>
+<meta name="description" content="Remove photo backgrounds, convert documents and images, and check live gold and currency rates, right in your browser.">
+<meta name="theme-color" content="#070A12">
+<link rel="icon" href="icons/icon.svg">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.dataset.theme = localStorage.getItem('mdp.theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+  <symbol id="i-convert" viewBox="0 0 24 24"><path d="M4 7h13l-3-3m6 13H7l3 3"/></symbol>
+  <symbol id="i-library" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16m0 5v-5h5"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4m0-11-6.8 4"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-zip" viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol><symbol id="i-coins" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l12.5-7.5z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-explore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+    <symbol id="i-status" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="5 3"/><circle cx="12" cy="12" r="4"/></symbol>
+</svg>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><img class="brand-logo" src="icons/icon.svg" alt=""><span>Media Downloader Pro</span></div>
+    <div class="status">
+      <a class="btn sm primary" id="get-app" href="https://github.com/fishonteam06-commits/media-downloader-pro/releases/latest/download/MediaDownloader-arm64.apk"><svg class="i sm"><use href="#i-download"/></svg><span>Get the app</span></a>
+      <button class="icon-btn" id="theme-btn" aria-label="Switch light or dark theme"><svg class="i"><use href="#i-moon"/></svg></button>
+    </div>
+  </header>
+
+  <nav class="nav" aria-label="Main">
+    <button data-view="photo" aria-current="page"><svg class="i"><use href="#i-image"/></svg><span>Background</span></button>
+    <button data-view="convert"><svg class="i"><use href="#i-convert"/></svg><span>Convert</span></button>
+    <button data-view="rates"><svg class="i"><use href="#i-coins"/></svg><span>Rates</span></button>
+    <button data-view="download"><svg class="i"><use href="#i-download"/></svg><span>Download</span></button>
+  </nav>
+
+  <main class="content" id="main">
+    <section class="view" id="view-photo">
+      <div class="view-head"><h1>Photo background</h1><p>Remove the background from any photo, then put a colour, gradient, blur or another photo behind it. Your photo stays on your device.</p></div>
+      <button class="tool-card" id="bg-open" type="button">
+        <span class="tool-ic"><svg class="i"><use href="#i-image"/></svg></span>
+        <span class="grow"><b>Choose a photo</b><small>People are found automatically. Products and logos on a plain background too.</small></span>
+        <svg class="i sm chev-r"><use href="#i-chev"/></svg>
+      </button>
+      <input type="file" id="bg-input" accept="image/*" hidden>
+      <div class="card" style="display:grid;gap:10px">
+        <h2 class="card-title" style="margin:0">Tips for a perfect cut-out</h2>
+        <p class="help" style="margin:0">Use <b>Fix edges</b> to paint back anything that was removed by mistake, or erase what was left. Pinch with two fingers (or scroll on a PC) to zoom in on hair and fine edges. The Android app also finds pets and objects automatically.</p>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-convert">
+      <div class="view-head"><h1>Convert files</h1><p>PDF, Word, Excel, ODT, RTF, EPUB, text and images. Everything runs in your browser; nothing is uploaded.</p></div>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose files to convert">
+        <svg class="i big"><use href="#i-plus"/></svg>
+        <b>Choose files</b><span class="muted small">or drop them here · many at once</span>
+      </div>
+      <input type="file" id="conv-input" multiple hidden>
+      <div class="card hidden" id="conv-card">
+        <div class="row"><h2 class="card-title grow" style="margin:0" id="conv-count">Files</h2>
+          <button class="btn sm ghost" id="conv-clear">Clear</button></div>
+        <div class="files" id="conv-files"></div>
+        <div id="targets" style="display:grid;gap:14px"></div>
+        <div id="conv-opts"></div>
+        <button class="btn primary block" id="conv-btn" disabled><svg class="i"><use href="#i-convert"/></svg><span id="conv-btn-text">Convert</span></button>
+      </div>
+      <div class="card hidden" id="conv-done" style="display:grid;gap:10px">
+        <h2 class="card-title" style="margin:0">Ready</h2>
+        <div class="files" id="conv-outs"></div>
+      </div>
+      <p class="help">Video and audio conversion (MP4, MP3 and more) runs in the Android app, which has a full converter built in.</p>
+    </section>
+
+    <section class="view hidden" id="view-rates">
+      <div class="view-head"><h1>Live rates</h1><p>Gold, silver and 160+ currencies. Gold and silver update every 2 minutes.</p></div>
+      <div class="card rates-card" id="rates-card">
+        <div class="row"><h2 class="card-title grow" style="margin:0"><svg class="i"><use href="#i-coins"/></svg> Live rates</h2>
+          <select class="input rates-cur" id="rates-cur" aria-label="Show prices in"></select>
+          <button class="icon-btn sm" id="rates-refresh" aria-label="Refresh rates"><svg class="i sm"><use href="#i-retry"/></svg></button></div>
+        <div class="metal-grid" id="metal-grid"><div class="skeleton" style="height:64px"></div><div class="skeleton" style="height:64px"></div><div class="skeleton" style="height:64px"></div><div class="skeleton" style="height:64px"></div></div>
+        <div class="fx-conv">
+          <input class="input" id="fx-amt" type="text" inputmode="decimal" value="1" aria-label="Amount">
+          <select class="input" id="fx-from" aria-label="From currency"></select>
+          <button class="icon-btn sm" id="fx-swap" aria-label="Swap currencies"><svg class="i sm"><use href="#i-convert"/></svg></button>
+          <select class="input" id="fx-to" aria-label="To currency"></select>
+        </div>
+        <div class="fx-out" id="fx-out" aria-live="polite"></div>
+        <div class="fx-list" id="fx-list"></div>
+        <p class="help" id="rates-note" style="margin:0"></p>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-download">
+      <div class="view-head"><h1>Download videos and music</h1><p>Reels, videos and songs from Instagram, TikTok, YouTube, Facebook, X and 1800+ sites.</p></div>
+      <div class="card" style="display:grid;gap:14px">
+        <div class="row" style="gap:14px;align-items:flex-start">
+          <span class="tool-ic"><svg class="i"><use href="#i-phone"/></svg></span>
+          <div class="grow"><h2 class="card-title" style="margin:0 0 4px">Use the Android app for downloads</h2>
+            <p class="help" style="margin:0">Browsers are not allowed to save videos from these sites, so downloading runs in the app. It is free, and it has a floating button: copy a link in any app, tap the button, done.</p></div>
+        </div>
+        <a class="btn primary block" href="https://github.com/fishonteam06-commits/media-downloader-pro/releases/latest/download/MediaDownloader-arm64.apk"><svg class="i"><use href="#i-download"/></svg>Download the Android app (APK)</a>
+        <p class="help" style="margin:0">Android 10 or newer. Open the file after it downloads and allow installing when Android asks.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script type="module" src="web.js"></script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media Downloader Pro: download, convert and edit media</title>
+<meta name="description" content="Free Android and PC app: download reels, videos and music from 1800+ sites, convert video, audio, images and documents, remove photo backgrounds, and check live gold and currency rates.">
+<meta name="theme-color" content="#070A12">
+<meta property="og:title" content="Media Downloader Pro">
+<meta property="og:description" content="Download, convert and edit media, all in one app.">
+<meta property="og:image" content="screenshots/download.jpg">
+<link rel="icon" href="icon.png">
+<style>
+:root { --bg: #070A12; --s1: #0E1322; --s2: #151B2D; --line: rgba(255,255,255,.08); --text: #EEF1F8; --t2: #A9B1C6; --t3: #737C93;
+  --grad: linear-gradient(135deg, #5B6CFF, #7C4DFF 55%, #B44CF0); --r: 20px; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Inter, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: -20% -10% auto; height: 80vh; z-index: -1; pointer-events: none;
+  background: radial-gradient(40% 50% at 25% 30%, rgba(91,108,255,.28), transparent 70%), radial-gradient(35% 45% at 80% 20%, rgba(180,76,240,.22), transparent 70%); }
+a { color: inherit; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+nav { display: flex; align-items: center; gap: 12px; padding: 18px 0; }
+nav img { width: 36px; height: 36px; border-radius: 10px; }
+nav b { font-size: 17px; flex: 1; }
+nav a { text-decoration: none; color: var(--t2); font-weight: 600; font-size: 15px; padding: 8px 12px; border-radius: 10px; }
+nav a:hover { color: var(--text); background: var(--s1); }
+.hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; padding: 48px 0 72px; }
+h1 { font-size: clamp(36px, 6vw, 62px); line-height: 1.05; letter-spacing: -1.5px; margin: 0 0 18px; font-weight: 800; }
+h1 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { font-size: 19px; color: var(--t2); margin: 0 0 30px; max-width: 34em; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.btn { display: inline-flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 24px; border-radius: 16px; font-weight: 700; font-size: 16px; text-decoration: none; transition: transform .15s, box-shadow .2s; }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--grad); color: #fff; box-shadow: 0 10px 34px rgba(116,102,255,.45); }
+.btn.primary:hover { box-shadow: 0 14px 44px rgba(116,102,255,.6); }
+.btn.ghost { border: 1px solid var(--line); background: var(--s1); }
+.btn svg { width: 22px; height: 22px; }
+.meta { margin-top: 14px; font-size: 14px; color: var(--t3); }
+.phones { position: relative; height: 560px; }
+.phones img { position: absolute; width: 250px; border-radius: 28px; border: 6px solid #1b2236; box-shadow: 0 30px 80px rgba(0,0,0,.55); }
+.phones img:nth-child(1) { left: 0; top: 50px; transform: rotate(-6deg); }
+.phones img:nth-child(2) { right: 0; top: 0; transform: rotate(5deg); z-index: 1; }
+h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -.8px; margin: 0 0 10px; line-height: 1.15; }
+.sub { color: var(--t2); margin: 0 0 34px; font-size: 18px; }
+section { padding: 64px 0; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card { background: linear-gradient(180deg, rgba(255,255,255,.03), transparent), var(--s1); border: 1px solid var(--line); border-radius: var(--r); padding: 24px; }
+.card .ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--grad); margin-bottom: 16px; box-shadow: 0 8px 24px rgba(116,102,255,.35); }
+.card .ic svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.card h3 { margin: 0 0 6px; font-size: 18px; }
+.card p { margin: 0; color: var(--t2); font-size: 15px; }
+.shots { display: grid; grid-auto-flow: column; grid-auto-columns: 230px; gap: 18px; overflow-x: auto; padding: 6px 2px 18px; scroll-snap-type: x mandatory; }
+.shots figure { margin: 0; scroll-snap-align: start; }
+.shots img { width: 100%; border-radius: 22px; border: 1px solid var(--line); display: block; }
+.shots figcaption { text-align: center; color: var(--t2); font-size: 14px; margin-top: 10px; font-weight: 600; }
+.steps { counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.steps .card { position: relative; padding-top: 62px; }
+.steps .card::before { counter-increment: s; content: counter(s); position: absolute; top: 20px; left: 24px; width: 30px; height: 30px; border-radius: 50%; background: var(--s2); display: grid; place-items: center; font-weight: 800; color: #b9b0ff; }
+details { background: var(--s1); border: 1px solid var(--line); border-radius: 16px; padding: 4px 20px; margin-bottom: 10px; }
+summary { cursor: pointer; font-weight: 700; padding: 14px 0; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+summary::after { content: "+"; color: var(--t3); font-size: 22px; line-height: 1; }
+details[open] summary::after { content: "–"; }
+details p { margin: 0 0 16px; color: var(--t2); }
+.band { text-align: center; background: linear-gradient(135deg, rgba(91,108,255,.18), rgba(180,76,240,.12)), var(--s1); border: 1px solid var(--line); border-radius: 28px; padding: 56px 24px; }
+footer { color: var(--t3); font-size: 14px; padding: 40px 0 56px; border-top: 1px solid var(--line); margin-top: 40px; display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; }
+footer a { color: var(--t2); }
+@media (max-width: 880px) {
+  .hero { grid-template-columns: 1fr; padding-top: 24px; }
+  .phones { height: 440px; max-width: 420px; margin: 0 auto; width: 100%; }
+  .phones img { width: 200px; }
+  .grid, .steps { grid-template-columns: 1fr; }
+  nav a.hide-sm { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="dl" viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="web" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></g></symbol>
+</svg>
+
+<div class="wrap">
+  <nav>
+    <img src="icon.png" alt="">
+    <b>Media Downloader Pro</b>
+    <a class="hide-sm" href="#features">Features</a>
+    <a class="hide-sm" href="#install">Install</a>
+    <a href="app/">Use on the web</a>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <h1>Download, convert and edit. <span>One app.</span></h1>
+      <p class="lead">Save reels, videos and music from 1800+ sites, convert any video, audio, image or document, remove photo backgrounds, and check live gold and currency rates. Free, no ads.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/fishonteam06-commits/media-downloader-pro/releases/latest/download/MediaDownloader-arm64.apk"><svg><use href="#dl"/></svg>Download for Android</a>
+        <a class="btn ghost" href="app/"><svg><use href="#web"/></svg>Use on the web</a>
+      </div>
+      <p class="meta">Android 10+ · 64-bit phones · Photo background, converter and rates also work <a href="app/">on the web</a></p>
+    </div>
+    <div class="phones">
+      <img src="screenshots/download.jpg" alt="Download screen" width="250" height="539">
+      <img src="screenshots/background.jpg" alt="Photo background editor" width="250" height="539">
+    </div>
+  </header>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Everything you need, nothing you don't</h2>
+    <p class="sub">Fast, private, and checked: every download is verified before it reaches your gallery.</p>
+    <div class="grid">
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg></div><h3>Download from 1800+ sites</h3><p>Instagram, TikTok, YouTube, Facebook, X, Threads, Snapchat and more. Video up to 4K or audio only. One link or hundreds.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Floating button</h3><p>Copy a link in any app and tap the bubble. The download starts without leaving what you are watching.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h13l-3-3m6 13H7l3 3"/></svg></div><h3>Convert anything</h3><p>Video, audio, images, PDF, Word, Excel, ODT, RTF and EPUB. Uses your phone's hardware encoder for speed.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></div><h3>Photo background</h3><p>Remove it automatically, fix edges with a zoomable brush, then add a colour, gradient, blur or another photo.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.1 10.4A6 6 0 1 1 10.3 18"/><path d="M7 6h1v4"/></svg></div><h3>Gold and currency rates</h3><p>Live gold (24K to 18K, per tola, 10 g, gram), silver, and a converter for 160+ currencies.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg></div><h3>Name that song</h3><p>Listen with the mic or catch the song playing on your phone, then download it as MP3.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>A closer look</h2>
+    <p class="sub">A clean, modern design in dark and light.</p>
+    <div class="shots">
+      <figure><img src="screenshots/download.jpg" alt="Download screen" loading="lazy" width="230" height="496"><figcaption>Download</figcaption></figure>
+      <figure><img src="screenshots/explore.jpg" alt="Explore screen" loading="lazy" width="230" height="496"><figcaption>Song ID and search</figcaption></figure>
+      <figure><img src="screenshots/rates.jpg" alt="Live rates" loading="lazy" width="230" height="496"><figcaption>Live rates</figcaption></figure>
+      <figure><img src="screenshots/convert.jpg" alt="Convert screen" loading="lazy" width="230" height="496"><figcaption>Convert</figcaption></figure>
+      <figure><img src="screenshots/background.jpg" alt="Photo background editor" loading="lazy" width="230" height="496"><figcaption>Photo background</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install in a minute</h2>
+    <p class="sub">The app is distributed here, on GitHub, as an APK file.</p>
+    <div class="steps">
+      <div class="card"><h3>Download the APK</h3><p>Tap <b>Download for Android</b>. The file comes from this project's latest GitHub release.</p></div>
+      <div class="card"><h3>Allow the install</h3><p>Open the file. If Android asks, allow installing apps from your browser or file manager.</p></div>
+      <div class="card"><h3>Start downloading</h3><p>Paste a link, or turn on the floating button and use Share from any app.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Questions</h2>
+    <details><summary>Is it free?</summary><p>Yes. No ads, no account, no subscription.</p></details>
+    <details><summary>Can I use it without installing?</summary><p>Yes: the <a href="app/">web version</a> removes photo backgrounds, converts documents and images, and shows live rates in any browser. Downloading videos and music needs the Android app, because browsers are not allowed to save videos from those sites.</p></details>
+    <details><summary>Why isn't it on the Play Store?</summary><p>Google Play does not allow apps that download from YouTube and some social networks, so the app is published here with every release on GitHub.</p></details>
+    <details><summary>Does it need a PC?</summary><p>No. The Android app has everything inside, including the downloader and the video converter.</p></details>
+    <details><summary>Are my photos and files uploaded anywhere?</summary><p>No. Conversions and background removal happen on your device. The app only goes online to fetch the links you give it, song recognition when you ask, and the rates.</p></details>
+    <details><summary>How accurate is the gold rate?</summary><p>It is the live world spot price converted to your currency. Jewellers in your city usually add a small margin, so their rate can be a little higher.</p></details>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="band">
+    <h2>Ready when you are</h2>
+    <p class="sub">Free download for Android 10 and newer.</p>
+    <a class="btn primary" href="https://github.com/fishonteam06-commits/media-downloader-pro/releases/latest/download/MediaDownloader-arm64.apk"><svg><use href="#dl"/></svg>Download for Android</a>
+  </div>
+  <footer>
+    <span>© 2026 Media Downloader Pro · <a href="app/">Web version</a> · <a href="https://github.com/fishonteam06-commits/media-downloader-pro/releases">All releases</a></span>
+    <span>Download only content you own or have permission to save.</span>
+  </footer>
+</div>
+</body>
+</html>
