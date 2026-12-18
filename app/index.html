@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#070A12">
 <link rel="icon" href="icons/icon.svg">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="web.css">
 <script>document.documentElement.dataset.theme = localStorage.getItem('mdp.theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');</script>
 </head>
 <body>
@@ -80,20 +81,25 @@
       <div class="view-head"><h1>Convert files</h1><p>Video, audio, PDF, Word, Excel, ODT, RTF, EPUB, text and images. Everything runs in your browser; nothing is uploaded.</p></div>
       <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose files to convert">
         <svg class="i big"><use href="#i-plus"/></svg>
-        <b>Choose files</b><span class="muted small">or drop them here · many at once</span>
+        <b>Choose files</b><span class="muted small">many at once · on a PC, drop or paste them anywhere on the page</span>
       </div>
       <input type="file" id="conv-input" multiple hidden>
       <div class="card hidden" id="conv-card">
         <div class="row"><h2 class="card-title grow" style="margin:0" id="conv-count">Files</h2>
+          <button class="btn sm" id="conv-add"><svg class="i sm"><use href="#i-plus"/></svg>Add</button>
           <button class="btn sm ghost" id="conv-clear">Clear</button></div>
         <div class="files" id="conv-files"></div>
+        <div id="conv-kinds" class="tgroup"></div>
         <div id="targets" style="display:grid;gap:14px"></div>
         <div id="conv-opts"></div>
-        <div class="bar hidden" id="conv-bar"><i style="width:2%"></i></div>
         <button class="btn primary block" id="conv-btn" disabled><svg class="i"><use href="#i-convert"/></svg><span id="conv-btn-text">Convert</span></button>
+        <button class="btn block hidden" id="conv-stop"><svg class="i"><use href="#i-stop"/></svg>Stop</button>
+        <p class="help hidden" id="conv-note" style="margin:0" role="status">Working. Keep this page open…</p>
       </div>
-      <div class="card hidden" id="conv-done" style="display:grid;gap:10px">
-        <h2 class="card-title" style="margin:0">Ready</h2>
+      <div class="card hidden" id="conv-done">
+        <div class="row"><h2 class="card-title grow" style="margin:0">Ready</h2>
+          <button class="btn sm" id="conv-zip"><svg class="i sm"><use href="#i-zip"/></svg>Save all</button>
+          <button class="btn sm ghost" id="conv-out-clear">Clear</button></div>
         <div class="files" id="conv-outs"></div>
       </div>
       <p class="help">Big videos convert faster in the Android app, which uses the phone's video chip. On the web, “Fast mode” copies without re-encoding whenever it can (instant).</p>
@@ -104,16 +110,22 @@
       <div class="card song-card">
         <div class="song-hero">
           <button class="mic" id="song-rec" aria-label="Listen to the song playing"><svg class="i"><use href="#i-mic"/></svg></button>
-          <div class="grow"><b id="song-state">Tap to listen</b><p class="muted small" id="song-sub">Play the song near your device. It takes about 12 seconds.</p></div>
+          <div class="grow"><b id="song-state" role="status">Tap to listen</b><p class="muted small" id="song-sub">Play the song near your device. Most songs are found in about 10 seconds.</p></div>
         </div>
+        <canvas id="song-wave" class="hidden" aria-hidden="true"></canvas>
         <div class="song-more">
           <button class="btn sm ghost" id="song-file"><svg class="i"><use href="#i-file"/></svg>Find the song in a video or audio file</button>
+          <button class="btn sm ghost" id="song-tab" hidden><svg class="i"><use href="#i-video"/></svg>Song playing in a browser tab</button>
         </div>
         <input type="file" id="song-input" accept="audio/*,video/*" hidden>
-        <div id="song-result"></div>
+        <div id="song-result" aria-live="polite"></div>
         <details class="help"><summary>Using it a lot?</summary>
           <p style="margin:8px 0">Free searches are limited each day. Get a free key at dashboard.audd.io and paste it here. It stays on this device.</p>
           <input class="input" id="audd-token" placeholder="AudD key (optional)" autocomplete="off" spellcheck="false"></details>
+      </div>
+      <div class="card hidden" id="song-recent-card">
+        <div class="row"><h2 class="card-title grow" style="margin:0">Recent songs</h2><button class="btn sm ghost" id="song-recent-clear">Clear</button></div>
+        <div id="song-recent"></div>
       </div>
     </section>
 
@@ -137,19 +149,30 @@
     </section>
 
     <section class="view hidden" id="view-download">
-      <div class="view-head"><h1>Download videos and music</h1><p>Reels, videos and songs from Instagram, TikTok, YouTube, Facebook, X and 1800+ sites.</p></div>
+      <div class="view-head"><h1>Download from a link</h1><p>Reels, videos and songs from Instagram, TikTok, YouTube, Facebook, X and 1800+ sites, through the Android app. Direct file links save right here.</p></div>
+      <div class="card" id="link-card">
+        <div class="links-wrap">
+          <textarea id="links" class="links" aria-label="Links to download" placeholder="Paste links here, one per line…" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+          <div class="links-tools"><button class="btn sm" id="link-paste"><svg class="i sm"><use href="#i-paste"/></svg>Paste</button>
+            <button class="btn sm ghost hidden" id="link-clear">Clear</button><span class="count" id="link-count"></span></div>
+        </div>
+        <span class="up-bar hidden" id="link-bar"><i></i></span>
+        <button class="btn primary block" id="link-go" disabled><svg class="i"><use href="#i-download"/></svg><span id="link-go-text">Download</span></button>
+        <div id="link-msg" aria-live="polite"></div>
+      </div>
       <div class="card" style="display:grid;gap:14px">
         <div class="row" style="gap:14px;align-items:flex-start">
-          <span class="tool-ic"><svg class="i"><use href="#i-phone"/></svg></span>
-          <div class="grow"><h2 class="card-title" style="margin:0 0 4px">Use the Android app for downloads</h2>
-            <p class="help" style="margin:0">Browsers are not allowed to save videos from these sites, so downloading runs in the app. It is free, and it has a floating button: copy a link in any app, tap the button, done.</p></div>
+          <span class="tool-ic"><svg class="i"><use href="#i-share"/></svg></span>
+          <div class="grow"><h2 class="card-title" style="margin:0 0 4px">The Android app does the downloading</h2>
+            <p class="help" style="margin:0">Websites are not allowed to save videos from these sites. With the app installed, tap Download above and choose <b>Media Downloader</b> in the list that opens. The video saves in the background.</p></div>
         </div>
-        <a class="btn primary block" href="https://github.com/fishonteam06-commits/media-downloader-pro/releases/latest/download/MediaDownloader-arm64.apk"><svg class="i"><use href="#i-download"/></svg>Download the Android app (APK)</a>
+        <a class="btn block" href="https://github.com/fishonteam06-commits/media-downloader-pro/releases/latest/download/MediaDownloader-arm64.apk"><svg class="i"><use href="#i-download"/></svg>Get the Android app (APK)</a>
         <p class="help" style="margin:0">Android 10 or newer. Open the file after it downloads and allow installing when Android asks.</p>
       </div>
     </section>
   </main>
 </div>
+<div class="drop-all hidden" id="drop-all" aria-hidden="true"><div><svg class="i"><use href="#i-plus"/></svg><b>Drop files to convert them</b></div></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <script type="module" src="web.js"></script>
 </body>

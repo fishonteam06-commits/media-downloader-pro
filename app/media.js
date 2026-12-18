@@ -7,7 +7,7 @@ self.onmessage = async ({ data: m }) => {
   try {
     if (m.type === 'load') {
       importScripts(m.core + 'ffmpeg-core.js');
-      core = await self.createFFmpegCore({ mainScriptUrlOrBlob: m.core + 'ffmpeg-core.js#' + btoa(JSON.stringify({ wasmURL: m.core + 'ffmpeg-core.wasm' })) });
+      core = await self.createFFmpegCore({ mainScriptUrlOrBlob: m.core + 'ffmpeg-core.js#' + btoa(JSON.stringify({ wasmURL: m.wasm })) });
       core.setLogger(d => postMessage({ type: 'log', msg: d.message }));
       return done(m.id);
     }
@@ -29,18 +29,59 @@ function call(type, extra = {}) {
   const id = ++seq;
   return new Promise((res, rej) => { waits.set(id, { res, rej }); w.postMessage({ type, id, ...extra }); });
 }
-function load(status) {
-  return loadP ||= (async () => {
-    status?.('Getting the converter (one time, about 10 MB)…');
-    w = new Worker(URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })));
+// One shared download, with a progress count for whoever is waiting; the browser caches the file for next time
+let wasmP = null, wasmNote = '';
+const watchers = new Set();
+const tell = t => { wasmNote = t; watchers.forEach(f => f(t)); };
+function getWasm() {
+  return wasmP ||= (async () => {
+    const res = await fetch(CORE + 'ffmpeg-core.wasm');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const rd = res.body.getReader(), parts = [];
+    let got = 0, shown = -1;
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      parts.push(value); got += value.length;
+      const pct = Math.min(99, Math.round(got / 32.3e4)); // about 32 MB once unpacked (7 MB to download)
+      if (pct !== shown) tell(`Getting the converter (7 MB, one time)… ${shown = pct}%`);
+    }
+    tell('');
+    return URL.createObjectURL(new Blob(parts, { type: 'application/wasm' }));
+  })().catch(e => { wasmP = null; tell(''); throw e; });
+}
+const cancelled = why => Object.assign(new Error(why), { cancelled: true });
+let gen = 0, stopLoad = null; // gen changes on every reset, so a load that was stopped cannot come back to life
+export async function load(status) {
+  if (status) { watchers.add(status); status(wasmNote || 'Getting the converter…'); }
+  try { await (loadP ||= start(gen)); }
+  finally { watchers.delete(status); }
+}
+async function start(mine) {
+  try {
+    const wasm = await Promise.race([getWasm(), new Promise((_, rej) => { stopLoad = rej; })]);
+    const me = w = new Worker(URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })));
     w.onmessage = ({ data: m }) => {
+      if (me !== w) return;
       if (m.type === 'log') return onLog?.(m.msg);
       const p = waits.get(m.id); if (!p) return;
       waits.delete(m.id);
       m.type === 'error' ? p.rej(new Error(m.msg)) : p.res(m.data);
     };
-    await call('load', { core: CORE });
-  })().catch(e => { loadP = null; w?.terminate(); w = null; throw new Error('The converter could not load. Check the internet and try again.'); });
+    await call('load', { core: CORE, wasm });
+  } catch (e) {
+    if (mine === gen) { loadP = null; w?.terminate(); w = null; }
+    throw e.cancelled ? e : new Error('The converter could not load. Check the internet and try again.');
+  }
+}
+// Stops the running job at once and frees its memory. The next job starts a fresh converter.
+export function resetMedia(why = 'Stopped') {
+  const e = cancelled(why);
+  gen++;
+  w?.terminate(); w = null; loadP = null; onLog = null;
+  stopLoad?.(e); stopLoad = null;
+  for (const p of waits.values()) p.rej(e);
+  waits.clear();
 }
 
 const secs = t => { const m = /(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(t || ''); return m ? +m[1] * 3600 + +m[2] * 60 + +m[3] : null; };
@@ -75,6 +116,7 @@ const MIME = { mp4: 'video/mp4', mkv: 'video/x-matroska', webm: 'video/webm', mo
 // o: {res, q, ab, fps, start, end, mute, fast}; status(msg, pct)
 export async function convertMedia(file, target, o, status) {
   await load(msg => status(msg, 0));
+  const mine = w;
   status('Reading file…', 0);
   const inp = await call('mount', { file });
   const outPath = '/out.' + target;
@@ -108,7 +150,11 @@ export async function convertMedia(file, target, o, status) {
         return ['-c:v', 'copy', ...(vc === 'hevc' && ['mp4', 'mov'].includes(kind) ? ['-tag:v', 'hvc1'] : [])];
       }
       const f = vf.length ? ['-vf', vf.join(',')] : [];
-      if (kind === 'webm') return [...f, '-c:v', 'libvpx-vp9', '-crf', { high: '30', balanced: '35', small: '40' }[q], '-b:v', '0', '-deadline', 'realtime', '-cpu-used', '8', '-row-mt', '1', '-pix_fmt', 'yuv420p'];
+      if (kind === 'webm') { // VP8: the VP9 encoder crashes in the WebAssembly build
+        const k = res !== 'original' ? Math.min(1, +res / Math.min(v.width, v.height)) : 1, rate = fps !== 'original' ? +fps : Math.min(60, v.fps || 30);
+        const kbps = Math.round(Math.min(20000, Math.max(300, v.width * v.height * k * k * rate * { high: 0.16, balanced: 0.1, small: 0.055 }[q] / 1000)));
+        return [...f, '-c:v', 'libvpx', '-crf', { high: '8', balanced: '12', small: '20' }[q], '-b:v', kbps + 'k', '-deadline', 'realtime', '-cpu-used', '8', '-pix_fmt', 'yuv420p'];
+      }
       if (kind === 'avi') return [...f, '-c:v', 'mpeg4', '-q:v', { high: '2', balanced: '4', small: '7' }[q]];
       return [...f, '-c:v', 'libx264', '-preset', q === 'high' ? 'veryfast' : 'ultrafast', '-crf', { high: '20', balanced: '23', small: '28' }[q], '-pix_fmt', 'yuv420p'];
     };
@@ -161,40 +207,80 @@ export async function convertMedia(file, target, o, status) {
     return { blob: new Blob([data], { type: MIME[target] || 'application/octet-stream' }), name: `${base}${suffix}.${target}`, label: target.toUpperCase(), copied };
   } finally {
     onLog = null;
-    await call('unmount', { paths: [outPath, '/w_' + file.name] }).catch(() => {});
+    if (w && w === mine) await call('unmount', { paths: [outPath, '/w_' + file.name] }).catch(() => {});
   }
 }
 
-// A short WAV clip (mono) of a media file, for song search: from the browser's decoder, else ffmpeg.
-export async function audioClip(file, start, len = 20) {
-  try {
-    if (file.size > 400e6) throw new Error('big');
-    const ctx = new OfflineAudioContext(1, 1, 44100);
-    const buf = await ctx.decodeAudioData(await file.arrayBuffer());
-    return { wav: wavFrom(buf, start, len), duration: buf.duration };
-  } catch {
-    await load();
-    const inp = await call('mount', { file });
-    try {
-      const info = await probe(inp);
-      if (!info.audio) throw new Error('No sound found in this file');
-      const ret = await call('exec', { args: ['-hide_banner', '-y', '-ss', String(start), '-t', String(len), '-i', inp, '-vn', '-ac', '1', '-ar', '44100', '-c:a', 'pcm_s16le', '/clip.wav'] });
-      if (ret !== 0) throw new Error('No sound found in this file');
-      return { wav: new Blob([await call('read', { path: '/clip.wav' })], { type: 'audio/wav' }), duration: info.duration };
-    } finally { await call('unmount', { paths: ['/clip.wav'] }).catch(() => {}); }
-  }
+// ---- sound for song search
+// How long a media file is, from the browser's own reader (null when it cannot tell)
+export function mediaLength(file) {
+  return new Promise(res => {
+    const v = document.createElement('video'), url = URL.createObjectURL(file);
+    const end = d => { clearTimeout(t); URL.revokeObjectURL(url); v.removeAttribute('src'); res(d); };
+    const t = setTimeout(() => end(null), 4000);
+    v.preload = 'metadata'; v.muted = true;
+    v.onloadedmetadata = () => end(isFinite(v.duration) ? v.duration : null);
+    v.onerror = () => end(null);
+    v.src = url;
+  });
 }
-// AudioBuffer -> 16-bit mono WAV, loudness evened out (a faint phone recording becomes clear)
-export function wavFrom(buf, start = 0, len = 20) {
-  const sr = buf.sampleRate, from = Math.max(0, Math.floor(start * sr)), to = Math.min(buf.length, from + Math.floor(len * sr));
-  const n = Math.max(0, to - from), mono = new Float32Array(n);
-  for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[from + i] / buf.numberOfChannels; }
-  let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(mono[i]));
-  const gain = peak > 0.001 ? Math.min(20, 0.95 / peak) : 1;
-  const out = new DataView(new ArrayBuffer(44 + n * 2));
-  const s = (o, t) => [...t].forEach((ch, i) => out.setUint8(o + i, ch.charCodeAt(0)));
-  s(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); s(8, 'WAVE'); s(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
-  out.setUint32(24, sr, true); out.setUint32(28, sr * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); s(36, 'data'); out.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, mono[i] * gain)) * 32767, true);
+// Opens a file once and cuts clips from it: {duration, clip(start, seconds) -> WAV, close()}.
+// Short files use the browser's decoder. Long or unusual ones use ffmpeg, which reads only the part it needs.
+export async function openAudio(file, status) {
+  const len = await mediaLength(file);
+  if (len != null && len < 900 && file.size < 150e6) {
+    try {
+      const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await file.arrayBuffer());
+      const mono = mixDown(buf), lead = firstSound(mono, buf.sampleRate);
+      return { duration: buf.duration, lead, clip: async (s, n = 20) => clipWav(mono.subarray(Math.floor(s * buf.sampleRate), Math.floor((s + n) * buf.sampleRate)), buf.sampleRate), close() {} };
+    } catch {} // a format the browser cannot decode
+  }
+  await load(status);
+  const inp = await call('mount', { file });
+  const close = () => call('unmount', { paths: ['/clip.wav', '/w_' + file.name] }).catch(() => {});
+  try {
+    const info = await probe(inp);
+    if (!info.audio) throw new Error('This file has no sound');
+    return {
+      duration: info.duration || 0, lead: 0, close,
+      async clip(start, n = 20) {
+        const r = await call('exec', { args: ['-hide_banner', '-y', '-ss', start.toFixed(2), '-t', String(n), '-i', inp, '-vn', '-ac', '1', '-ar', '44100', '-c:a', 'pcm_s16le', '/clip.wav'] });
+        if (r !== 0) throw new Error('The sound in this file could not be read');
+        const d = await call('read', { path: '/clip.wav' });
+        const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(d.buffer);
+        return clipWav(mixDown(buf), buf.sampleRate);
+      },
+    };
+  } catch (e) { await close(); throw e; }
+}
+function mixDown(buf) {
+  if (buf.numberOfChannels === 1) return buf.getChannelData(0);
+  const out = new Float32Array(buf.length), k = 1 / buf.numberOfChannels;
+  for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < out.length; i++) out[i] += d[i] * k; }
+  return out;
+}
+function firstSound(x, sr) { // seconds of silence at the start
+  const step = Math.floor(sr / 10);
+  for (let i = 0; i + step < x.length; i += step) { let e = 0; for (let j = i; j < i + step; j += 8) e += x[j] * x[j]; if (Math.sqrt(e / (step / 8)) > 0.006) return i / sr; }
+  return 0;
+}
+// Samples -> 16-bit mono WAV, cleaned for the matcher: rumble removed, a faint recording made loud and clear.
+// Loudness follows the 99.5th percentile, so one click or clap does not keep the music quiet.
+export async function clipWav(samples, sr, rate = 32000) {
+  if (samples.length < sr) throw new Error('Too short. A few more seconds of sound are needed.');
+  const oc = new OfflineAudioContext(1, Math.ceil(samples.length * rate / sr), rate), b = oc.createBuffer(1, samples.length, sr);
+  b.copyToChannel(samples instanceof Float32Array ? samples : Float32Array.from(samples), 0);
+  const src = oc.createBufferSource(), hp = oc.createBiquadFilter();
+  src.buffer = b; hp.type = 'highpass'; hp.frequency.value = 45;
+  src.connect(hp).connect(oc.destination); src.start();
+  const x = (await oc.startRendering()).getChannelData(0), n = x.length;
+  const lv = new Float32Array(Math.ceil(n / 16));
+  for (let i = 0, j = 0; i < n; i += 16) lv[j++] = Math.abs(x[i]);
+  lv.sort();
+  const top = lv[Math.floor(lv.length * 0.995)] || 0, gain = top > 1e-4 ? Math.min(40, 0.8 / top) : 1;
+  const out = new DataView(new ArrayBuffer(44 + n * 2)), txt = (o, t) => [...t].forEach((ch, i) => out.setUint8(o + i, ch.charCodeAt(0)));
+  txt(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); txt(8, 'WAVEfmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); txt(36, 'data'); out.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i] * gain)) * 32767, true);
   return new Blob([out], { type: 'audio/wav' });
 }
