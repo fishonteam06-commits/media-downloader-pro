@@ -89,7 +89,7 @@ export function parseTime(v) {
   v = String(v || '').trim();
   if (!v) return null;
   const p = v.split(':').map(Number);
-  if (p.some(isNaN)) throw new Error(`“${v}” is not a time. Use 1:30 or 90.`);
+  if (p.some(x => !(x >= 0 && x < Infinity))) throw new Error(`“${v}” is not a time. Use 1:30 or 90.`);
   return p.reduce((a, b) => a * 60 + b, 0);
 }
 async function probe(path) {
@@ -101,10 +101,13 @@ async function probe(path) {
   const vm = /Stream #0:\d+[^:]*: Video: (\w+)[^\n]*?, (\d{2,5})x(\d{2,5})[^\n]*/.exec(log);
   const am = /Stream #0:\d+[^:]*: Audio: (\w+)/.exec(log);
   const fps = vm && /([\d.]+) fps/.exec(vm[0]);
+  // a video held upright on a phone is stored sideways with a "turn me" note: ffmpeg turns it, so the size is swapped
+  const after = vm ? log.slice(vm.index + vm[0].length) : '', turn = /rotation of (-?[\d.]+)/.exec(after.split(/Stream #0:\d+/)[0]);
+  const side = turn && Math.abs(Math.round(+turn[1])) % 180 === 90;
   const isImage = /Input #0, (image2|png_pipe|jpeg_pipe|webp_pipe|bmp_pipe)/.test(log);
   return {
     duration: secs(/Duration: (\d+:\d+:[\d.]+)/.exec(log)?.[1]),
-    video: vm && !/attached pic/.test(vm[0]) ? { codec: vm[1], width: +vm[2], height: +vm[3], fps: fps ? +fps[1] : null } : null,
+    video: vm && !/attached pic/.test(vm[0]) ? { codec: vm[1], width: +vm[side ? 3 : 2], height: +vm[side ? 2 : 3], fps: fps ? +fps[1] : null } : null,
     audio: am ? { codec: am[1] } : null, isImage,
   };
 }
@@ -113,8 +116,31 @@ const AUDIO = ['mp3', 'm4a', 'wav', 'flac', 'ogg', 'opus', 'aac'];
 const MIME = { mp4: 'video/mp4', mkv: 'video/x-matroska', webm: 'video/webm', mov: 'video/quicktime', avi: 'video/x-msvideo', gif: 'image/gif',
   mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg', aac: 'audio/aac', jpg: 'image/jpeg', png: 'image/png' };
 
+// The converter does one job at a time: a song search in a file and a conversion must not use it together
+let turnP = Promise.resolve(), owner = '', stopWait = null;
+function takeTurn(who) {
+  let next;
+  const before = turnP;
+  turnP = new Promise(r => { next = r; });
+  return before.then(() => { owner = who; return () => { owner = ''; next(); }; });
+}
+// Convert's Stop button: ends the conversion, or its wait, and leaves a song search in a file alone
+export function stopConversion() {
+  stopWait?.(cancelled('Stopped'));
+  if (owner !== 'song') resetMedia();
+}
+
 // o: {res, q, ab, fps, start, end, mute, fast}; status(msg, pct)
 export async function convertMedia(file, target, o, status) {
+  const turn = takeTurn('convert');
+  if (owner) status('Waiting for the song search…', 0);
+  let free;
+  try { free = await Promise.race([turn, new Promise((_, rej) => { stopWait = rej; })]); }
+  catch (e) { turn.then(f => f()); throw e; } // stopped while waiting: pass the turn on
+  finally { stopWait = null; }
+  try { return await convertNow(file, target, o, status); } finally { free(); }
+}
+async function convertNow(file, target, o, status) {
   await load(msg => status(msg, 0));
   const mine = w;
   status('Reading file…', 0);
@@ -125,7 +151,7 @@ export async function convertMedia(file, target, o, status) {
     if (!v && !a) throw new Error('Not a media file, or it is corrupt');
     if (AUDIO.includes(target) && !a) throw new Error('This file has no audio track to convert');
     if (['gif', 'jpg', 'png'].includes(target) && !v) throw new Error('This file has no picture or video');
-    const start = parseTime(o.start), end = parseTime(o.end), dur = info.duration;
+    const start = parseTime(o.start), end = parseTime(o.end) || null, dur = info.duration;
     if (start && dur && start >= dur) throw new Error('Start time is after the end of the file');
     if (end != null && start != null && end <= start) throw new Error('End time must be after start time');
     const outDur = dur ? (end ? Math.min(end, dur) : dur) - (start || 0) : null;
@@ -149,7 +175,9 @@ export async function convertMedia(file, target, o, status) {
         copied = true;
         return ['-c:v', 'copy', ...(vc === 'hevc' && ['mp4', 'mov'].includes(kind) ? ['-tag:v', 'hvc1'] : [])];
       }
-      const f = vf.length ? ['-vf', vf.join(',')] : [];
+      // these encoders need an even width and height (screen recordings and crops are often odd)
+      const odd = (v.width % 2 || v.height % 2) && !vf.some(x => x.startsWith('scale='));
+      const f = vf.length || odd ? ['-vf', [...vf, ...(odd ? ['crop=trunc(iw/2)*2:trunc(ih/2)*2'] : [])].join(',')] : [];
       if (kind === 'webm') { // VP8: the VP9 encoder crashes in the WebAssembly build
         const k = res !== 'original' ? Math.min(1, +res / Math.min(v.width, v.height)) : 1, rate = fps !== 'original' ? +fps : Math.min(60, v.fps || 30);
         const kbps = Math.round(Math.min(20000, Math.max(300, v.width * v.height * k * k * rate * { high: 0.16, balanced: 0.1, small: 0.055 }[q] / 1000)));
@@ -235,9 +263,11 @@ export async function openAudio(file, status) {
       return { duration: buf.duration, lead, clip: async (s, n = 20) => clipWav(mono.subarray(Math.floor(s * buf.sampleRate), Math.floor((s + n) * buf.sampleRate)), buf.sampleRate), close() {} };
     } catch {} // a format the browser cannot decode
   }
-  await load(status);
-  const inp = await call('mount', { file });
-  const close = () => call('unmount', { paths: ['/clip.wav', '/w_' + file.name] }).catch(() => {});
+  status?.('Waiting for the converter…');
+  const free = await takeTurn('song');
+  let inp, mine;
+  try { await load(status); mine = w; inp = await call('mount', { file }); } catch (e) { free(); throw e; }
+  const close = async () => { if (w && w === mine) await call('unmount', { paths: ['/clip.wav', '/w_' + file.name] }).catch(() => {}); free(); };
   try {
     const info = await probe(inp);
     if (!info.audio) throw new Error('This file has no sound');

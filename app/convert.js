@@ -1,6 +1,6 @@
 // File upload and conversion for the web: previews, mixed kinds, a progress bar per file, cancel, save all.
 import { DOC_TARGETS, docKind, convertDocs } from './docs.js';
-import { convertMedia, load as warmMedia, resetMedia } from './media.js';
+import { convertMedia, load as warmMedia, resetMedia, stopConversion } from './media.js';
 
 const IMG = ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'gif', 'avif'];
 const VID = 'mp4 mkv webm mov avi flv wmv m4v 3gp ts mts m2ts mpg mpeg ogv'.split(' '), AUD = 'mp3 m4a wav flac ogg oga opus aac wma aiff aif amr ac3'.split(' ');
@@ -62,6 +62,7 @@ export function initConvert({ $, $$, toast, esc, icon, fmtBytes, download }) {
         else if (isMedia(it.kind)) await peekMedia(it);
       } catch {}
       paint(it);
+      if (it.state === 'bad') button(); // one file less to convert
     }
   }
   const shot = (src, w, h) => {
@@ -220,7 +221,7 @@ export function initConvert({ $, $$, toast, esc, icon, fmtBytes, download }) {
           try { done(await convertMedia(it.file, target, o, (m, p) => progress(it, m, p))); it.state = 'done'; }
           catch (e) {
             if (e.cancelled) it.state = 'stopped';
-            else { console.error(e); it.state = 'failed'; it.msg = e.message || String(e); resetMedia(); } // a crash can leave the converter unusable
+            else { console.error(e); it.state = 'failed'; it.msg = e.message || String(e); if (e instanceof WebAssembly.RuntimeError || /out of bounds|memory|unreachable|startsWith|aborted/i.test(it.msg)) resetMedia(); } // a crash leaves the converter unusable
           }
           paint(it);
         }
@@ -266,7 +267,7 @@ export function initConvert({ $, $$, toast, esc, icon, fmtBytes, download }) {
   $('#conv-files').onclick = e => { const b = e.target.closest('[data-rm]'); if (b && !st.busy) { st.files = st.files.filter(f => f.key !== b.dataset.rm); render(); } };
   $('#conv-clear').onclick = () => { st.files = []; render(); };
   $('#conv-btn').onclick = convert;
-  $('#conv-stop').onclick = () => { st.stop = true; resetMedia(); };
+  $('#conv-stop').onclick = () => { st.stop = true; stopConversion(); };
   addEventListener('beforeunload', e => { if (st.busy) e.preventDefault(); });
   return { add };
 }

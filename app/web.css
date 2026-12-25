@@ -42,3 +42,18 @@
 
 #link-card textarea.links { min-height: 128px; }
 @media (prefers-reduced-motion: reduce) { .up-bar i, .up-row { transition: none; } }
+
+/* Download tab on a Windows PC */
+.pc-options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 190px); gap: 10px; }
+.pc-options.hidden { display: none; }
+.pc-options .input:disabled { opacity: .5; }
+.pc-wait { display: flex; align-items: center; gap: 10px; }
+.pc-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; }
+.pc-row { display: grid; gap: 6px; padding: 14px 0; border-top: 1px solid var(--border); min-width: 0; }
+.pc-row:first-child { border-top: 0; padding-top: 2px; }
+.pc-title { font-weight: 650; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.pc-meta { font-size: 13.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.pc-row.error .pc-meta { color: var(--bad); font-weight: 600; }
+.pc-err { font-size: 13.5px; color: var(--text-2); overflow-wrap: anywhere; }
+.pc-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 480px) { .pc-options { grid-template-columns: minmax(0, 1fr); } }

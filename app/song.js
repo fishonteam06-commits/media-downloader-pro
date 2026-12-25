@@ -1,6 +1,6 @@
 // "What's this song?" for the web: listens through the microphone (or a browser tab's own sound on a PC),
 // or takes a file. It searches early while still listening, so a clear song is found in about 8 seconds.
-import { clipWav, openAudio, resetMedia } from './media.js';
+import { clipWav, openAudio } from './media.js';
 
 const FIRST = 8, LAST = 18; // seconds: the first search, and the last one if that found nothing
 const ERR = { 900: 'This AudD key is not valid. Check it below.', 901: 'The free song searches for today are used up. Add a free AudD key below, or try tomorrow.', 902: 'This AudD key has no searches left.' };
@@ -8,7 +8,7 @@ const ERR = { 900: 'This AudD key is not valid. Check it below.', 901: 'The free
 const TAP = `registerProcessor('tap', class extends AudioWorkletProcessor { process(i) { const c = i[0]; if (c && c[0]) { const o = new Float32Array(c[0].length); for (const ch of c) for (let k = 0; k < o.length; k++) o[k] += ch[k] / c.length; this.port.postMessage(o, [o.buffer]); } return true; } });`;
 
 export function initSong({ $, toast, esc, icon, store }) {
-  let live = null, busy = false;
+  let live = null, busy = false, visit = 0; // visit changes when the Song tab is left
   const idle = ['Tap to listen', 'Play the song near your device. Most songs are found in about 10 seconds.'];
   const say = (b, sub) => { $('#song-state').textContent = b; $('#song-sub').textContent = sub; };
   const lock = on => { busy = on; ['#song-file', '#song-tab'].forEach(s => { $(s).disabled = on; }); $('#song-rec').disabled = on && !live; };
@@ -116,16 +116,18 @@ export function initSong({ $, toast, esc, icon, store }) {
     $('#song-result').innerHTML = '';
     lock(true);
     let stream = null, ctx = null, me = null;
-    const abort = new AbortController();
+    const abort = new AbortController(), here = visit;
+    stopSearch = () => abort.abort();
     try {
       say('Starting…', tab ? 'Choose the tab that is playing' : 'Allow the microphone if your browser asks');
       stream = await openStream(tab);
-      if (!stream) return;
+      if (!stream || here !== visit) return; // left the tab while the browser was asking: do not start listening
       ctx = new AudioContext();
       const sr = ctx.sampleRate, mod = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' }));
       await ctx.resume();
       await ctx.audioWorklet.addModule(mod);
       URL.revokeObjectURL(mod);
+      if (here !== visit) return;
       const chunks = [];
       let count = 0, level = 0, peak = 0;
       const tap = new AudioWorkletNode(ctx, 'tap', { numberOfOutputs: 0 });
@@ -187,6 +189,7 @@ export function initSong({ $, toast, esc, icon, store }) {
       say(...idle);
     }
   }
+  let stopSearch = () => {};
   $('#song-rec').onclick = () => listen(false);
   $('#song-tab').onclick = () => listen(true);
   // sharing a tab's sound works on desktop browsers only
@@ -207,10 +210,10 @@ export function initSong({ $, toast, esc, icon, store }) {
       let song = await audd(await a.clip(a.lead));
       if (!song && a.duration > 45) { say('Searching the middle…', 'The start is often talk or an intro'); song = await audd(await a.clip(a.duration / 2 - 10)); }
       if (song) showSong(song); else showNone('No match in this file. If the song plays later in it, trim that part in Convert and try again.');
-    } catch (e) { console.error(e); if (!e.cancelled) showNone(e.message || String(e)); else resetMedia(); }
+    } catch (e) { console.error(e); showNone(e.cancelled ? 'Stopped.' : e.message || String(e)); }
     finally { await a?.close(); lock(false); $('#song-rec').disabled = false; say(...idle); }
   }
   $('#song-file').onclick = () => $('#song-input').click();
   $('#song-input').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) fromFile(f); };
-  return { fromFile, leave() { live?.cancel(); stopPreview(); } };
+  return { fromFile, leave() { visit++; live?.cancel(); stopSearch(); stopPreview(); } };
 }

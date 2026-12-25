@@ -25,22 +25,23 @@ export function initRates({ $, store, toast, esc, view, load }) {
   function renderRates() {
     const d = rt.data;
     if (!d) return;
-    const k = perUsd(rt.cur) || (rt.cur = 'USD', 1);
+    const cur = perUsd(rt.cur) ? rt.cur : 'USD', k = perUsd(cur); // no currency list this time: show USD, but keep the choice
     const g = d.gold, s = d.silver;
-    const tile = (label, sub, usd) => `<div class="metal"><span>${label}<small>${sub}</small></span><b>${usd ? money(usd * k, rt.cur) : '–'}</b></div>`;
+    const tile = (label, sub, usd) => `<div class="metal"><span>${label}<small>${sub}</small></span><b>${usd ? money(usd * k, cur) : '–'}</b></div>`;
     $('#metal-grid').innerHTML = g ? [
       tile('Gold 24K', '1 tola', g / OZ * TOLA), tile('Gold 24K', '10 gram', g / OZ * 10),
       ...KARATS.slice(1).map(([n, f]) => tile('Gold ' + n, '1 tola', g / OZ * TOLA * f)),
       tile('Gold 24K', '1 gram', g / OZ), tile('Silver', '1 tola', s ? s / OZ * TOLA : null), tile('Gold', '1 ounce · USD', null).replace('<b>–</b>', `<b>${money(g, 'USD', 2)}</b>`),
     ].join('') : '<p class="help">Gold price is not available right now.</p>';
     if (!rt.to) rt.to = rt.cur === 'USD' ? 'EUR' : rt.cur;
-    curOptions($('#rates-cur'), rt.cur); curOptions($('#fx-from'), rt.from); curOptions($('#fx-to'), rt.to);
+    curOptions($('#rates-cur'), cur); curOptions($('#fx-from'), rt.from); curOptions($('#fx-to'), rt.to);
     convertFx();
-    $('#fx-list').innerHTML = POPULAR.filter(c => c !== rt.cur && perUsd(c)).slice(0, 10)
-      .map(c => `<button class="fx-row" data-fx="${c}"><span><b>1 ${c}</b> <small>${esc(curName(c))}</small></span><span>${money(k / perUsd(c), rt.cur)}</span></button>`).join('');
+    $('#fx-list').innerHTML = POPULAR.filter(c => c !== cur && perUsd(c)).slice(0, 10)
+      .map(c => `<button class="fx-row" data-fx="${c}"><span><b>1 ${c}</b> <small>${esc(curName(c))}</small></span><span>${money(k / perUsd(c), cur)}</span></button>`).join('');
     const when = d.fx_time ? new Date(d.fx_time * 1000).toLocaleDateString('en', { day: 'numeric', month: 'short' }) : '';
-    const gw = d.metal_time ? new Date(d.metal_time).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' }) : '';
-    $('#rates-note').textContent = `Gold and silver: live world price${gw ? ' at ' + gw : ''}. Currencies: updated ${when || 'daily'}. Shop prices in your city can be a little higher.`;
+    const mt = d.metal_time ? new Date(d.metal_time) : null, old = mt && Date.now() - mt > 72 * 3600e3; // markets rest at weekends
+    const gw = mt ? mt.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' }) : '';
+    $('#rates-note').textContent = `Gold and silver: ${old ? `last saved price, ${mt.toLocaleDateString('en', { day: 'numeric', month: 'short' })}. Connect to the internet and refresh` : `live world price${gw ? ' at ' + gw : ''}`}. Currencies: updated ${when || 'daily'}. Shop prices in your city can be a little higher.`;
   }
   function convertFx() {
     const amt = parseFloat(String($('#fx-amt').value).replace(/,/g, ''));

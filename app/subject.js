@@ -170,26 +170,26 @@ export async function subjectMask(file, status = () => {}) {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
   const c = new OffscreenCanvas(SIZE, SIZE), g = c.getContext('2d', { willReadFrequently: true });
   g.imageSmoothingQuality = 'high';
-  g.drawImage(bmp, 0, 0, SIZE, SIZE);
+  g.drawImage(bmp, 0, 0, SIZE, SIZE); bmp.close();
   const px = g.getImageData(0, 0, SIZE, SIZE).data, n = SIZE * SIZE;
   const input = new Float32Array(3 * n);
   for (let i = 0; i < n; i++) for (let ch = 0; ch < 3; ch++) input[ch * n + i] = (px[i * 4 + ch] / 255 - MEAN[ch]) / STD[ch];
   const name = s.inputNames[0];
   const meta = s.inputMetadata?.find?.(m => m.name === name) || s.inputMetadata?.[0];
-  const tensor = meta?.type === 'float16'
+  const tensor = () => meta?.type === 'float16'
     ? new ort.Tensor('float16', Uint16Array.from(input, f16), [1, 3, SIZE, SIZE])
     : new ort.Tensor('float32', input, [1, 3, SIZE, SIZE]);
   await new Promise(r => setTimeout(r, 20)); // let the status paint before the heavy work
   let out;
   const t0 = Date.now(), base = ep === 'webgpu' ? 'Finding the subject…' : 'Finding the subject (up to a minute on this device)…';
   const tick = setInterval(() => status(`${base} ${Math.round((Date.now() - t0) / 1000)} s`), 1000);
-  try { out = await s.run({ [name]: tensor }); }
+  try { out = await s.run({ [name]: tensor() }); }
   catch (e) {
     if (ep !== 'webgpu') throw e;
     console.warn('webgpu run failed', e);
     const st = await session();
     st.s = await st.cpu(); st.ep = 'wasm';
-    out = await st.s.run({ [name]: new ort.Tensor('float32', input, [1, 3, SIZE, SIZE]) });
+    out = await st.s.run({ [name]: tensor() });
   } finally { clearInterval(tick); }
   const t = out.output_image || out[s.outputNames[s.outputNames.length - 1]];
   const d = t.data, half = t.type === 'float16';

@@ -31,13 +31,13 @@ function download(blob, name) {
 // ---------------------------------------------------------------- theme and views
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
-  localStorage.setItem('mdp.theme', t);
+  try { localStorage.setItem('mdp.theme', t); } catch {} // storage can be blocked: the page must still work
   $('meta[name=theme-color]').setAttribute('content', t === 'dark' ? '#070A12' : '#F5F6FB');
   $('#theme-btn use').setAttribute('href', t === 'dark' ? '#i-sun' : '#i-moon');
 }
 $('#theme-btn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 setTheme(document.documentElement.dataset.theme);
-let song = null;
+let song = null, links = null;
 const VIEWS = ['photo', 'convert', 'song', 'rates', 'download'];
 let view = '';
 function show(v) {
@@ -48,6 +48,7 @@ function show(v) {
   $$('.nav button').forEach(b => b.dataset.view === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
   scrollTo(0, 0);
+  if (v === 'download') links?.enter();
 }
 $$('.nav button').forEach(b => b.onclick = () => show(b.dataset.view));
 
@@ -127,7 +128,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') bge?.close(); });
 const ui = { $, $$, toast, esc, icon, store, fmtBytes, download };
 const conv = initConvert(ui);
 song = initSong(ui);
-initLinks(ui);
+links = initLinks(ui);
 
 // ---------------------------------------------------------------- files dropped or pasted anywhere on the page
 function take(files) {
