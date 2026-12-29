@@ -125,7 +125,7 @@ async function editPhoto(f) {
 addEventListener('keydown', e => { if (e.key === 'Escape') bge?.close(); });
 
 // ---------------------------------------------------------------- the other tools
-const ui = { $, $$, toast, esc, icon, store, fmtBytes, download };
+const ui = { $, $$, toast, esc, icon, store, fmtBytes, download, pc: () => links?.pc };
 const conv = initConvert(ui);
 song = initSong(ui);
 links = initLinks(ui);
@@ -150,4 +150,6 @@ addEventListener('drop', e => { if (hasFiles(e)) { e.preventDefault(); over(fals
 addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) { e.preventDefault(); take(f); } });
 
 addEventListener('hashchange', () => show(location.hash.slice(1)));
+// back on this page, maybe after opening the app: look for it again
+addEventListener('focus', () => { if (view === 'download' && !links?.pc.ready) links?.enter(); });
 show(location.hash.slice(1));

@@ -156,7 +156,7 @@ async function convertNow(file, target, o, status) {
     if (end != null && start != null && end <= start) throw new Error('End time must be after start time');
     const outDur = dur ? (end ? Math.min(end, dur) : dur) - (start || 0) : null;
     const trimming = !!(start || end);
-    const res = o.res || 'original', fps = o.fps || 'original', q = o.q || 'balanced', ab = o.ab || '192', mute = !!o.mute;
+    const res = o.res || 'original', fps = o.fps || 'original', q = o.q || 'balanced', ab = o.ab || '320', mute = !!o.mute;
     const args = ['-hide_banner', '-nostdin', '-y'];
     if (start) args.push('-ss', start.toFixed(3));
     args.push('-i', inp);
@@ -193,10 +193,11 @@ async function convertNow(file, target, o, status) {
         copied = true;
         return ['-c:a', 'copy'];
       }
-      const b = ['-b:a', ab + 'k'];
+      // one-channel sound cannot take the highest rates: Opus stops at 256, and Vorbis is given a quality instead
+      const b = ['-b:a', ab + 'k'], op = ['-b:a', Math.min(+ab, 256) + 'k'];
       return { mp4: ['-c:a', 'aac', ...b], mov: ['-c:a', 'aac', ...b], mkv: ['-c:a', 'aac', ...b], m4a: ['-c:a', 'aac', ...b], aac: ['-c:a', 'aac', ...b],
-        webm: ['-c:a', 'libopus', ...b], opus: ['-c:a', 'libopus', ...b], avi: ['-c:a', 'libmp3lame', ...b], mp3: ['-c:a', 'libmp3lame', ...b],
-        ogg: ['-c:a', 'libvorbis', ...b], wav: ['-c:a', 'pcm_s16le'], flac: ['-c:a', 'flac'] }[kind];
+        webm: ['-c:a', 'libopus', ...op], opus: ['-c:a', 'libopus', ...op], avi: ['-c:a', 'libmp3lame', ...b], mp3: ['-c:a', 'libmp3lame', ...b],
+        ogg: ['-c:a', 'libvorbis', '-q:a', { 320: '9', 256: '8', 192: '6', 128: '4', 96: '2' }[ab] || '0'], wav: ['-c:a', 'pcm_s16le'], flac: ['-c:a', 'flac'] }[kind];
     };
     if (['mp4', 'mkv', 'webm', 'mov', 'avi'].includes(target)) {
       if (v) args.push('-map', '0:v:0', ...videoArgs(target));

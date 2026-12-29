@@ -73,7 +73,7 @@ export function initLinks({ $, toast, esc, icon, fmtBytes, download, store }) {
     if (pc.isPc && (sites.length || pc.ready)) { // the app on this PC takes every kind of link
       busy = true; $('#link-go').disabled = true;
       const was = box.value, label = $('#link-go-text').textContent;
-      $('#link-go-text').textContent = 'Sending to your PC…';
+      $('#link-go-text').textContent = 'Starting…';
       let ok = false;
       try { ok = await pc.send(all.join('\n')); } catch (e) { note(esc(e.message), true); }
       busy = false; $('#link-go-text').textContent = label;
@@ -104,5 +104,5 @@ export function initLinks({ $, toast, esc, icon, fmtBytes, download, store }) {
     if (bad.length) note(bad.join('<br>'), true);
   };
   changed();
-  return { enter: pc.enter };
+  return { enter: pc.enter, pc };
 }

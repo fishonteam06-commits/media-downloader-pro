@@ -27,7 +27,7 @@ const targetsFor = kind => kind === 'image'
   : (DOC_TARGETS[kind] || []);
 const clock = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 
-export function initConvert({ $, $$, toast, esc, icon, fmtBytes, download }) {
+export function initConvert({ $, $$, toast, esc, icon, fmtBytes, download, pc }) {
   const st = { files: [], kind: null, target: {}, busy: false, stop: false };
   let outs = [];
   const sel = (id, label, opts, val) => `<div class="field"><label for="${id}">${label}</label><select class="input" id="${id}">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
@@ -50,8 +50,22 @@ export function initConvert({ $, $$, toast, esc, icon, fmtBytes, download }) {
     if (known) st.kind = known.kind;
     render();
     peek(fresh);
-    if (fresh.some(f => isMedia(f.kind))) warmMedia().catch(() => {}); // the converter is ready by the time Convert is tapped
+    if (fresh.some(f => isMedia(f.kind))) helper();
     $('#conv-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  // Who converts videos and sound: the app on this PC when it is open (many times faster), else this browser
+  async function helper() {
+    const app = pc(), open = app?.isPc && await app.open(), box = $('#conv-pc');
+    if (!open) warmMedia().catch(() => {}); // the browser's converter is ready by the time Convert is tapped
+    box.classList.toggle('hidden', !app?.isPc || !isMedia(st.kind));
+    box.innerHTML = open ? `${icon('check')} Your PC converts this: fast, and nothing leaves it.`
+      : 'Big video? The app on this PC converts it many times faster. <button class="btn sm" id="conv-pc-use">Use the app</button>';
+    if (!open && $('#conv-pc-use')) $('#conv-pc-use').onclick = async e => {
+      e.currentTarget.disabled = true;
+      if (await app.use()) return helper();
+      box.textContent = 'The app is not open. Double-click Start Media Downloader on this PC, then upload the file again.';
+    };
+    return open ? app : null;
   }
   // Small previews, one at a time so a big batch stays smooth
   async function peek(items) {
@@ -155,7 +169,7 @@ export function initConvert({ $, $$, toast, esc, icon, fmtBytes, download }) {
       box.innerHTML = `<div style="display:grid;gap:12px"><div class="grid2">
         ${isVid ? sel('co-res', 'Resolution', [['original', 'Original'], ['1080', '1080p'], ['720', '720p'], ['480', '480p'], ['360', '360p'], ['240', '240p']], t === 'gif' ? '480' : 'original') : ''}
         ${isVid && !pic ? sel('co-q', 'Quality', [['high', 'High'], ['balanced', 'Balanced'], ['small', 'Smallest file']], 'balanced') : ''}
-        ${isAud && !['wav', 'flac'].includes(t) ? sel('co-ab', 'Audio bitrate', [['320', '320 kbps'], ['256', '256 kbps'], ['192', '192 kbps'], ['128', '128 kbps'], ['96', '96 kbps']], '192') : ''}
+        ${isAud && !['wav', 'flac'].includes(t) ? sel('co-ab', 'Audio bitrate', [['320', '320 kbps'], ['256', '256 kbps'], ['192', '192 kbps'], ['128', '128 kbps'], ['96', '96 kbps']], '320') : ''}
         ${isVid && !pic ? sel('co-fps', 'Frame rate', [['original', 'Original'], ['60', '60'], ['30', '30'], ['24', '24'], ['15', '15'], ['12', '12']], t === 'gif' ? '12' : 'original') : ''}
         <div class="field"><label for="co-start">${pic ? 'Frame at' : 'Trim start'}</label><input class="input" id="co-start" placeholder="0:00" inputmode="text"></div>
         ${pic ? '' : `<div class="field"><label for="co-end">Trim end</label><input class="input" id="co-end" placeholder="end" inputmode="text"></div>`}</div>
@@ -208,17 +222,28 @@ export function initConvert({ $, $$, toast, esc, icon, fmtBytes, download }) {
     }
     st.busy = true; st.stop = false;
     items.forEach(it => { it.state = 'ready'; it.msg = ''; it.pct = 0; });
-    let ok = 0, last = null;
+    let ok = 0;
     render();
-    const done = o => { ok++; last = o; addOut(o); };
+    const done = o => { ok++; addOut(o); };
     try {
       if (isMedia(kind)) {
         const v = id => $('#' + id)?.value;
         const o = { res: v('co-res'), q: v('co-q'), ab: v('co-ab'), fps: v('co-fps'), start: v('co-start'), end: v('co-end'), mute: $('#co-mute')?.checked, fast: $('#co-fast')?.checked };
+        let app = await helper();
+        const one = async (it, say) => {
+          if (app) {
+            try {
+              const r = await app.convert(it.file, target, o, say), ext = extOf(it.name) === target;
+              const end = PIC.includes(target) ? ' (frame)' : o.start || o.end ? ' (clip)' : o.res && o.res !== 'original' ? ` (${o.res}p)` : ext ? ' (converted)' : '';
+              return { ...r, name: `${it.name.replace(/\.[^.]+$/, '')}${end}.${target}` };
+            } catch (e) { if (!e.offline) throw e; app = null; } // the app was closed meanwhile
+          }
+          return convertMedia(it.file, target, o, say);
+        };
         for (const it of items) { // one bad file does not stop the others
           if (st.stop) { it.state = 'stopped'; paint(it); continue; }
           it.state = 'work'; paint(it);
-          try { done(await convertMedia(it.file, target, o, (m, p) => progress(it, m, p))); it.state = 'done'; }
+          try { done(await one(it, (m, p) => progress(it, m, p))); it.state = 'done'; }
           catch (e) {
             if (e.cancelled) it.state = 'stopped';
             else { console.error(e); it.state = 'failed'; it.msg = e.message || String(e); if (e instanceof WebAssembly.RuntimeError || /out of bounds|memory|unreachable|startsWith|aborted/i.test(it.msg)) resetMedia(); } // a crash leaves the converter unusable
@@ -251,8 +276,7 @@ export function initConvert({ $, $$, toast, esc, icon, fmtBytes, download }) {
       render();
     }
     const failed = items.filter(i => i.state === 'failed').length;
-    if (ok === 1 && !failed) { download(last.blob, last.name); toast('Done. Saved to your downloads'); }
-    else if (ok) toast(`${ok} file${ok === 1 ? '' : 's'} ready${failed ? `, ${failed} failed` : ''}. Tap Save below.`, false, 5000);
+    if (ok) toast(`${ok} file${ok === 1 ? '' : 's'} ready${failed ? `, ${failed} failed` : ''}. Tap Save below.`, false, 5000);
     else if (failed) toast(failed === 1 ? items.find(i => i.state === 'failed').msg : `${failed} files could not be converted`, true, 6000);
     if (ok) $('#conv-done').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
@@ -267,7 +291,7 @@ export function initConvert({ $, $$, toast, esc, icon, fmtBytes, download }) {
   $('#conv-files').onclick = e => { const b = e.target.closest('[data-rm]'); if (b && !st.busy) { st.files = st.files.filter(f => f.key !== b.dataset.rm); render(); } };
   $('#conv-clear').onclick = () => { st.files = []; render(); };
   $('#conv-btn').onclick = convert;
-  $('#conv-stop').onclick = () => { st.stop = true; stopConversion(); };
+  $('#conv-stop').onclick = () => { st.stop = true; pc()?.stopConvert(); stopConversion(); };
   addEventListener('beforeunload', e => { if (st.busy) e.preventDefault(); });
   return { add };
 }
